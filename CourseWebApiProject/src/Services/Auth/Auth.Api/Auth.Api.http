@@ -1,0 +1,23 @@
+@Auth.Api_HostAddress = http://localhost:5170
+
+@admin = "test_admin"
+@adminpassword = "test_admin_password"
+
+### Create admin
+POST {{Auth.Api_HostAddress}}/auth/register
+Content-Type: application/json
+{
+  "login": {{admin}},
+  "password": {{adminpassword}},
+  "role": 1
+}
+
+### Admin login
+POST {{Auth.Api_HostAddress}}/auth/login
+Content-Type: application/json
+{
+  "login": {{admin}},
+  "password": {{adminpassword}}
+}
+
+###
