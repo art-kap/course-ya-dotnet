@@ -35,7 +35,7 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
 
             if (bookingInfo != null)
             {
-                await TryReserveSeats(bookingInfo.EventId, bookingInfo.SeatsCount);
+                await TryReserveSeats(bookingInfo);
 
                 _logger.LogInformation($"Успешное резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
             }
@@ -44,25 +44,31 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
         _logger.LogInformation($"Подписчик {KafkaTopics.BookingConfirmed} завершает работу.");
     }
 
-    private async Task TryReserveSeats(Guid eventId, int seatsCount)
+    private async Task TryReserveSeats(BookingConfirmed bookingInfo)
     {
         using var scope = _scopeFactory.CreateScope();
         var eventStore = scope.ServiceProvider.GetRequiredService<IEventRepository>();
 
-        _logger.LogInformation($"Начато резервирование {seatsCount} мест на {eventId}");
+        _logger.LogInformation($"Начато резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
 
-        var @event = await eventStore.FindAsync(eventId);
+        var @event = await eventStore.FindAsync(bookingInfo.EventId);
 
         if (@event == null)
         {
-            _logger.LogInformation($"Попытка резервирования на несуществующее событие {eventId}");
-            throw new EventNotFoundException(eventId);
+            _logger.LogInformation($"Попытка резервирования на несуществующее событие {bookingInfo.EventId}");
+            throw new EventNotFoundException(bookingInfo.EventId);
         }
 
-        if (!@event.TryReserveSeats(seatsCount))
+        if (@event.StartAt <= bookingInfo.ConfirmedAt)
         {
-            _logger.LogInformation($"Неудачная попытка резервирования {seatsCount} мест на {eventId}");
-            throw new NoAvailableSeatsException(eventId);
+            _logger.LogInformation($"Попытка резервирования на прошедшее событие {bookingInfo.EventId}");
+            throw new PastEventBookingException(bookingInfo.EventId);
+        }
+
+        if (!@event.TryReserveSeats(bookingInfo.SeatsCount))
+        {
+            _logger.LogInformation($"Неудачная попытка резервирования {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+            throw new NoAvailableSeatsException(bookingInfo.EventId);
         }
 
         await eventStore.SaveChangesAsync();
