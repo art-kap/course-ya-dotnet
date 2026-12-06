@@ -1,0 +1,83 @@
+﻿using Confluent.Kafka;
+using Contracts;
+using Events.Application.Exceptions;
+using Events.Application.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System.Text.Json;
+
+namespace Events.Infrastructure.Services;
+
+public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServiceScopeFactory scopeFactory,
+    ILogger<BookingConfirmedConsumer> logger) : BackgroundService
+{
+    private readonly IConsumer<string, string> _consumer = consumer;
+    private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
+    private readonly ILogger _logger = logger;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        _consumer.Subscribe(KafkaTopics.BookingConfirmed);
+
+        _logger.LogInformation($"Подписчик {KafkaTopics.BookingConfirmed} начал работу.");
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var consumeResult = _consumer.Consume(stoppingToken);
+
+            if (consumeResult?.Message?.Value == null)
+            {
+                continue;
+            }
+
+            var bookingInfo = JsonSerializer.Deserialize<BookingConfirmed>(consumeResult.Message.Value);
+
+            if (bookingInfo != null)
+            {
+                await TryReserveSeats(bookingInfo);
+
+                _logger.LogInformation($"Успешное резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+            }
+        }
+
+        _logger.LogInformation($"Подписчик {KafkaTopics.BookingConfirmed} завершает работу.");
+    }
+
+    private async Task TryReserveSeats(BookingConfirmed bookingInfo)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var eventStore = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+        _logger.LogInformation($"Начато резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+
+        var @event = await eventStore.FindAsync(bookingInfo.EventId);
+
+        if (@event == null)
+        {
+            _logger.LogInformation($"Попытка резервирования на несуществующее событие {bookingInfo.EventId}");
+            throw new EventNotFoundException(bookingInfo.EventId);
+        }
+
+        if (@event.StartAt <= bookingInfo.ConfirmedAt)
+        {
+            _logger.LogInformation($"Попытка резервирования на прошедшее событие {bookingInfo.EventId}");
+            throw new PastEventBookingException(bookingInfo.EventId);
+        }
+
+        if (!@event.TryReserveSeats(bookingInfo.SeatsCount))
+        {
+            _logger.LogInformation($"Неудачная попытка резервирования {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+            throw new NoAvailableSeatsException(bookingInfo.EventId);
+        }
+
+        await eventStore.SaveChangesAsync();
+    }
+
+    public override void Dispose()
+    {
+        _consumer.Close();
+        _consumer.Dispose();
+        base.Dispose();
+    }
+}
