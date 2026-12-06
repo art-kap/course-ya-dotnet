@@ -88,6 +88,65 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+# ─────────────────────────── Микросервисы ───────────────────────────
+  auth-api:
+    build:
+      context: ../CourseWebApiProject
+      dockerfile: src/Services/Auth/Auth.Api/Dockerfile
+    container_name: eventapi-auth-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=users-db;Port=5432;Database=users;Username=postgres;Password=postgres"
+      Kafka__BootstrapServers: "kafka:29092"
+    ports:
+      - "5170:8080"
+    depends_on:
+      users-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  bookings-api:
+    build:
+      context: ../CourseWebApiProject
+      dockerfile: src/Services/Bookings/Bookings.Api/Dockerfile
+    container_name: eventapi-bookings-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=bookings-db;Port=5432;Database=bookings;Username=postgres;Password=postgres"
+      Kafka__BootstrapServers: "kafka:29092"
+    ports:
+      - "5020:8080"
+    depends_on:
+      bookings-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  events-api:
+    build:
+      context: ../CourseWebApiProject
+      dockerfile: src/Services/Events/Events.Api/Dockerfile
+    container_name: eventapi-events-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=events-db;Port=5432;Database=events;Username=postgres;Password=postgres"
+      Kafka__BootstrapServers: "kafka:29092"
+    ports:
+      - "5021:8080"
+    depends_on:
+      events-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   users-db-data:
   events-db-data:
