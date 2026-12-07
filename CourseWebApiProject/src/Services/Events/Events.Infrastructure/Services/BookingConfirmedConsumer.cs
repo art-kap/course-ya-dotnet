@@ -24,20 +24,31 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            var consumeResult = _consumer.Consume(stoppingToken);
-
-            if (consumeResult?.Message?.Value == null)
+            try
             {
-                continue;
+                var consumeResult = _consumer.Consume(stoppingToken);
+
+                if (consumeResult?.Message?.Value == null)
+                {
+                    continue;
+                }
+
+                var bookingInfo = JsonSerializer.Deserialize<BookingConfirmed>(consumeResult.Message.Value);
+
+                if (bookingInfo != null)
+                {
+                    await TryReserveSeats(bookingInfo);
+
+                    _logger.LogInformation($"Успешное резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+                }
             }
-
-            var bookingInfo = JsonSerializer.Deserialize<BookingConfirmed>(consumeResult.Message.Value);
-
-            if (bookingInfo != null)
+            catch (Exception e) when (e is EventNotFoundException or PastEventBookingException or NoAvailableSeatsException)
             {
-                await TryReserveSeats(bookingInfo);
-
-                _logger.LogInformation($"Успешное резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
+                _logger.LogInformation(e.Message);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Непредвиденная ошибка");
             }
         }
 
