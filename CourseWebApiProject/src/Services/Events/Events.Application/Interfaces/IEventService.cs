@@ -8,6 +8,8 @@ public interface IEventService
 
     Task<EventInfo> GetEvent(Guid eventId);
 
+    Task<IReadOnlyCollection<EventInfo>> GetTopEvents(int count = 10);
+
     Task<EventInfo> AddEvent(EventCreate eventCreate);
 
     Task UpdateEvent(Guid eventId, EventUpdate eventUpdate);

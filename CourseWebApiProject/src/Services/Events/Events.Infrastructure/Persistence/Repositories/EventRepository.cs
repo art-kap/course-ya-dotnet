@@ -55,6 +55,11 @@ public class EventRepository(AppDbContext context) : IEventRepository
         return new EventsPage(eventsCount, currentPageEvents, eventsFilter.Page, currentPageEvents.Count);
     }
 
+    public async Task<IReadOnlyCollection<Event>> GetTopEvents(int count, CancellationToken ct = default)
+    {
+        return await _context.Events.OrderByDescending(e => (double)(e.TotalSeats - e.AvailableSeats) / e.TotalSeats).Take(count).ToListAsync(ct);
+    }
+
     public async Task<bool> RemoveById(Guid eventId, CancellationToken ct = default)
     {
         var @event = await FindAsync(eventId, ct);

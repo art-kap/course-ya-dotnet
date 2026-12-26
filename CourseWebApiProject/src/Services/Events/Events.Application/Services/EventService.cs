@@ -48,4 +48,10 @@ public class EventService(IEventRepository eventStore) : IEventService
         var eventToGet = await _eventStore.FindAsync(eventId) ?? throw new EventNotFoundException(eventId);
         return eventToGet.ToEventInfo();
     }
+
+    public async Task<IReadOnlyCollection<EventInfo>> GetTopEvents(int count = 10)
+    {
+        var events = await _eventStore.GetTopEvents(count);
+        return events.Select(e => e.ToEventInfo()).ToArray();
+    }
 }

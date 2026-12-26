@@ -12,6 +12,8 @@ public interface IEventRepository
 
     Task<EventsPage> GetFiltered(EventsFilter eventsFilter, CancellationToken ct = default);
 
+    Task<IReadOnlyCollection<Event>> GetTopEvents(int count, CancellationToken ct = default);
+
     Task<Event?> FindAsync(Guid eventId, CancellationToken ct = default);
 
     Task<bool> ContainsId(Guid eventId, CancellationToken ct = default);
