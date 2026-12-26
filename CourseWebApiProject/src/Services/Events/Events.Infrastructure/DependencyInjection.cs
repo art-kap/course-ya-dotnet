@@ -28,7 +28,13 @@ public static class DependencyInjection
     {
         var bootstrapServers = configuration["Kafka:BootstrapServers"] ?? throw new InvalidOperationException("Configuration string 'Kafka:BootstrapServers' not found.");
         var consumerGroup = configuration["Kafka:ConsumerGroup"] ?? throw new InvalidOperationException("Configuration string 'Kafka:ConsumerGroup' not found.");
-        var consumerConfig = new ConsumerConfig { BootstrapServers = bootstrapServers, GroupId = consumerGroup };
+        var consumerConfig = new ConsumerConfig 
+        { 
+            BootstrapServers = bootstrapServers,
+            GroupId = consumerGroup,
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false 
+        };
         var consumer = new ConsumerBuilder<string, string>(consumerConfig).Build();
         services.AddSingleton(consumer);
 

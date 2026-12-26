@@ -39,6 +39,8 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
                 {
                     await TryReserveSeats(bookingInfo);
 
+                    _consumer.Commit(consumeResult);
+
                     _logger.LogInformation($"Успешное резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
                 }
             }
