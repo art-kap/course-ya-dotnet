@@ -1,0 +1,23 @@
+@Events.Api_HostAddress = http://localhost:5020
+
+@token = TOKEN
+
+@eventId = 00000000-0000-0000-0000-000000000000
+
+### Create booking
+# @name booking
+POST {{Events.Api_HostAddress}}/bookings/{{eventId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get booking by id
+GET {{Events.Api_HostAddress}}/bookings/{{booking.response.body.$.id}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Cancel booking by id
+DELETE {{Events.Api_HostAddress}}/bookings/{{booking.response.body.$.id}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###

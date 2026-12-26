@@ -1,8 +1,38 @@
 <Solution>
-  <Project Path="CourseWebApi.Application/CourseWebApi.Application.csproj" Id="e8597bae-9149-4151-808e-adc44a8231ae" />
-  <Project Path="CourseWebApi.Domain/CourseWebApi.Domain.csproj" Id="98f5e9a7-ff31-4d69-9256-039e4a8ad13e" />
-  <Project Path="CourseWebApi.Infrastructure/CourseWebApi.Infrastructure.csproj" Id="3c2ab5d8-753f-4aba-8cea-86b5d8db54a7" />
-  <Project Path="CourseWebApiProject.IntegrationTests/CourseWebApiProject.IntegrationTests.csproj" Id="3028ac06-2d81-4f0a-8190-c81a4db806ec" />
-  <Project Path="CourseWebApiProject.Tests/CourseWebApiProject.Tests.csproj" Id="aead8ddd-7d3d-4787-a3c0-b0f5f0a1da1e" />
-  <Project Path="CourseWebApiProject/CourseWebApiProject.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/Contracts/">
+    <Project Path="src/Contracts/Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Auth/">
+    <Project Path="src/Services/Auth/Auth.Api/Auth.Api.csproj" />
+    <Project Path="src/Services/Auth/Auth.Application/Auth.Application.csproj" />
+    <Project Path="src/Services/Auth/Auth.Domain/Auth.Domain.csproj" />
+    <Project Path="src/Services/Auth/Auth.Infrastructure/Auth.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Bookings/">
+    <Project Path="src/Services/Bookings/Bookings.Api/Bookings.Api.csproj" />
+    <Project Path="src/Services/Bookings/Bookings.Application/Bookings.Application.csproj" />
+    <Project Path="src/Services/Bookings/Bookings.Domain/Bookings.Domain.csproj" />
+    <Project Path="src/Services/Bookings/Bookings.Infrastructure/Bookings.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Events/">
+    <Project Path="src/Services/Events/Events.Api/Events.Api.csproj" />
+    <Project Path="src/Services/Events/Events.Application/Events.Application.csproj" />
+    <Project Path="src/Services/Events/Events.Domain/Events.Domain.csproj" />
+    <Project Path="src/Services/Events/Events.Infrastructure/Events.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Tests/" />
+  <Folder Name="/Tests/Auth/">
+    <Project Path="Tests/Auth/Auth.IntegrationTests/Auth.IntegrationTests.csproj" Id="e0762f98-1a07-489f-92fc-7a176d66b831" />
+    <Project Path="Tests/Auth/Auth.UnitTests/Auth.UnitTests.csproj" Id="17bd8b54-8471-49af-bc79-d66557ea4e16" />
+  </Folder>
+  <Folder Name="/Tests/Bookings/">
+    <Project Path="Tests/Bookings/Bookings.IntegrationTests/Bookings.IntegrationTests.csproj" Id="c5deb45e-a2e7-430c-ba49-94d8ad89bfe2" />
+    <Project Path="Tests/Bookings/Bookings.UnitTests/Bookings.UnitTests.csproj" Id="22f5f7e1-5698-420c-aab7-92d70bc59bbd" />
+  </Folder>
+  <Folder Name="/Tests/Events/">
+    <Project Path="Tests/Events/Events.IntegrationTests/Events.IntegrationTests.csproj" Id="84a7f1a1-8ba9-4559-9d0b-04745eb4c574" />
+    <Project Path="Tests/Events/Events.UnitTests/Events.UnitTests.csproj" Id="e58f51c1-20b5-4b67-9b65-bb53a69b0451" />
+  </Folder>
 </Solution>
