@@ -5,9 +5,13 @@ using Events.Application.Mappings;
 
 namespace Events.Application.Services;
 
-public class EventService(IEventRepository eventStore) : IEventService
+public class EventService(IEventRepository eventStore, ICacheService cacheService) : IEventService
 {
     private readonly IEventRepository _eventStore = eventStore;
+    private readonly ICacheService _cacheService = cacheService;
+
+    private readonly static string CacheEventKeyFormat = "event:{0}";
+    private readonly static string CacheTopEventsKey = "events:top10";
 
     public async Task<EventInfo> AddEvent(EventCreate eventCreate)
     {
@@ -45,13 +49,36 @@ public class EventService(IEventRepository eventStore) : IEventService
 
     public async Task<EventInfo> GetEvent(Guid eventId)
     {
+        var cacheKey = string.Format(CacheEventKeyFormat, eventId);
+        var cachedEvent = await _cacheService.GetAsync<EventInfo>(cacheKey);
+
+        if (cachedEvent != null)
+        {
+            return cachedEvent;
+        }
+
         var eventToGet = await _eventStore.FindAsync(eventId) ?? throw new EventNotFoundException(eventId);
-        return eventToGet.ToEventInfo();
+        var eventInfo = eventToGet.ToEventInfo();
+
+        await _cacheService.SetAsync(cacheKey, eventInfo);
+
+        return eventInfo;
     }
 
     public async Task<IReadOnlyCollection<EventInfo>> GetTopEvents(int count = 10)
     {
+        var cachedTopEvents = await _cacheService.GetAsync<EventInfo[]>(CacheTopEventsKey);
+
+        if (cachedTopEvents != null)
+        {
+            return cachedTopEvents;
+        }
+
         var events = await _eventStore.GetTopEvents(count);
-        return events.Select(e => e.ToEventInfo()).ToArray();
+        var eventsArray = events.Select(e => e.ToEventInfo()).ToArray();
+        
+        await _cacheService.SetAsync(CacheTopEventsKey, eventsArray);
+
+        return eventsArray;
     }
 }
