@@ -8,6 +8,7 @@ using Events.Infrastructure.Persistence.Repositories;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace Events.UnitTests;
 
@@ -21,8 +22,8 @@ public class EventServiceTests
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(dbName));
         services.AddScoped<IEventRepository, EventRepository>();
+        services.AddSingleton(Mock.Of<ICacheService>());
         services.AddScoped<IEventService, EventService>();
-
         _serviceProvider = services.BuildServiceProvider();
     }
 
