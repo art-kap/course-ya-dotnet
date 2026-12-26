@@ -1,5 +1,6 @@
 ﻿using Confluent.Kafka;
 using Contracts;
+using Events.Application;
 using Events.Application.Exceptions;
 using Events.Application.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,7 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
     {
         using var scope = _scopeFactory.CreateScope();
         var eventStore = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+        var cacheService = scope.ServiceProvider.GetRequiredService<ICacheService>();
 
         _logger.LogInformation($"Начато резервирование {bookingInfo.SeatsCount} мест на {bookingInfo.EventId}");
 
@@ -85,6 +87,8 @@ public class BookingConfirmedConsumer(IConsumer<string, string> consumer, IServi
         }
 
         await eventStore.SaveChangesAsync();
+
+        await cacheService.RemoveAsync(CacheKeysHelper.GetEventKey(bookingInfo.EventId));
     }
 
     public override void Dispose()

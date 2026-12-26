@@ -10,9 +10,6 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
     private readonly IEventRepository _eventStore = eventStore;
     private readonly ICacheService _cacheService = cacheService;
 
-    private readonly static string CacheEventKeyFormat = "event:{0}";
-    private readonly static string CacheTopEventsKey = "events:top10";
-
     public async Task<EventInfo> AddEvent(EventCreate eventCreate)
     {
         var newEvent = eventCreate.ToEvent();
@@ -27,6 +24,7 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
         eventToUpdate.Update(eventUpdate.Title, eventUpdate.Description, eventUpdate.StartAt!.Value, eventUpdate.EndAt!.Value);
 
         await _eventStore.SaveChangesAsync();
+        await InvalidateEventCache(eventId);
     }
 
     public async Task RemoveEvent(Guid eventId)
@@ -37,6 +35,8 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
         {
             throw new EventNotFoundException(eventId);
         }
+
+        await InvalidateEventCache(eventId);
     }
 
     public async Task<PaginatedResult> GetEventsByQuery(EventsQuery query)
@@ -49,7 +49,7 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
 
     public async Task<EventInfo> GetEvent(Guid eventId)
     {
-        var cacheKey = string.Format(CacheEventKeyFormat, eventId);
+        var cacheKey = CacheKeysHelper.GetEventKey(eventId);
         var cachedEvent = await _cacheService.GetAsync<EventInfo>(cacheKey);
 
         if (cachedEvent != null)
@@ -67,7 +67,7 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
 
     public async Task<IReadOnlyCollection<EventInfo>> GetTopEvents(int count = 10)
     {
-        var cachedTopEvents = await _cacheService.GetAsync<EventInfo[]>(CacheTopEventsKey);
+        var cachedTopEvents = await _cacheService.GetAsync<EventInfo[]>(CacheKeysHelper.TopEvents);
 
         if (cachedTopEvents != null)
         {
@@ -77,8 +77,10 @@ public class EventService(IEventRepository eventStore, ICacheService cacheServic
         var events = await _eventStore.GetTopEvents(count);
         var eventsArray = events.Select(e => e.ToEventInfo()).ToArray();
         
-        await _cacheService.SetAsync(CacheTopEventsKey, eventsArray);
+        await _cacheService.SetAsync(CacheKeysHelper.TopEvents, eventsArray);
 
         return eventsArray;
     }
+
+    private Task InvalidateEventCache(Guid eventId) => _cacheService.RemoveAsync(CacheKeysHelper.GetEventKey(eventId));
 }
