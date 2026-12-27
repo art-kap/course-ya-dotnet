@@ -43,6 +43,19 @@ public class EventsController(IEventService _eventService) : ControllerBase
     }
 
     /// <summary>
+    /// Получить список мероприятий с наибольшей долей проданных мест
+    /// </summary>
+    /// <response code="200">Возвращается в случае успешного ответа</response>
+    [AllowAnonymous]
+    [HttpGet("top")]
+    [ProducesResponseType(typeof(EventInfo[]), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    public async Task<ActionResult<EventInfo[]>> GetTop()
+    {
+        return Ok(await _eventService.GetTopEvents());
+    }
+
+    /// <summary>
     /// Создать мероприятие
     /// </summary>
     /// <param name="eventCreate">Данные мероприятия</param>

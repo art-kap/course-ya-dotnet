@@ -107,6 +107,8 @@ public class BookingRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryT
     public async Task GetPending_RandomChoiceForPendingBooking_ReturnsPendingBooking()
     {
         // Arrange
+        var random = new Random(42);
+
         const int bookingsCount = 15;
 
         Guid pendingBookingId = default;
@@ -122,7 +124,7 @@ public class BookingRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryT
 
             // случайно выбираем одно из бронирований и меняем у него статус на Confirmed
             var bookings = await bookingRepository.GetAll();
-            var indexOfPendingBooking = new Random().Next(bookings.Count - 1);
+            var indexOfPendingBooking = random.Next(bookings.Count - 1);
             pendingBookingId = bookings.ElementAtOrDefault(indexOfPendingBooking)!.Id;
 
             foreach (var booking in bookings)

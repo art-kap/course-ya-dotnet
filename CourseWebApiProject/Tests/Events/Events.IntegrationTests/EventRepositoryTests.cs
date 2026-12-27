@@ -291,12 +291,14 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
     public async Task FilterByTitle_RandomChoiceFromTwoTitles_ShouldReturnUnchangedEvents(string title)
     {
         // Arrange
+        var random = new Random(42);
+
         int totalEventsCount = 20;
         int maxPageSize = 5;
         int maxPageNumber = 5;
 
-        var pageSize = new Random().Next(1, maxPageSize);
-        var pageNumber = new Random().Next(1, maxPageNumber);
+        var pageSize = random.Next(1, maxPageSize);
+        var pageNumber = random.Next(1, maxPageNumber);
 
         await using (var context = CreateContext())
         {
@@ -309,7 +311,7 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
             }
         }
 
-        var updateEventsCount = new Random().Next(totalEventsCount);
+        var updateEventsCount = random.Next(totalEventsCount);
 
         await using (var context = CreateContext())
         {
@@ -356,12 +358,14 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
     public async Task FilterByDate_RandomChoiceFromTwoStartDates_ShouldReturnUnchangedEvents()
     {
         // Arrange
+        var random = new Random(42);
+
         int totalEventsCount = 20;
         int maxPageSize = 5;
         int maxPageNumber = 5;
 
-        var pageSize = new Random().Next(1, maxPageSize);
-        var pageNumber = new Random().Next(1, maxPageNumber);
+        var pageSize = random.Next(1, maxPageSize);
+        var pageNumber = random.Next(1, maxPageNumber);
 
         var startAt = new DateTime(_timeNow.Year, 1, 1).ToUniversalTime();
         var endAt = startAt.AddYears(1).ToUniversalTime();
@@ -377,7 +381,7 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
             }
         }
 
-        var updateEventsCount = new Random().Next(totalEventsCount);
+        var updateEventsCount = random.Next(totalEventsCount);
 
         await using (var context = CreateContext())
         {
@@ -429,13 +433,15 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
     public async Task FilterByTitleAndDates_RandomChoice_ShouldReturnUnchangedEvents(string title)
     {
         // Arrange
+        var random = new Random(42);
+
         int totalEventsCount = 20;
         int maxPageSize = 5;
         int maxPageNumber = 5;
         var changeProbabilityThreshold = 0.5;
 
-        var pageSize = new Random().Next(1, maxPageSize);
-        var pageNumber = new Random().Next(1, maxPageNumber);
+        var pageSize = random.Next(1, maxPageSize);
+        var pageNumber = random.Next(1, maxPageNumber);
 
         var startAt = new DateTime(_timeNow.Year, 1, 1).ToUniversalTime();
         var endAt = startAt.AddYears(1).ToUniversalTime();
@@ -462,8 +468,8 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
             foreach (var @event in allEvents)
             {
                 // обновляем или только название, или только даты, или всё вместе
-                var needUpdateTitle = new Random().NextDouble() < changeProbabilityThreshold;
-                var needUpdateDates = new Random().NextDouble() < changeProbabilityThreshold;
+                var needUpdateTitle = random.NextDouble() < changeProbabilityThreshold;
+                var needUpdateDates = random.NextDouble() < changeProbabilityThreshold;
 
                 var newTitle = needUpdateTitle ? eventUpdate.Title : @event.Title;
                 var newStartAt = needUpdateDates ? eventUpdate.StartAt!.Value : @event.StartAt;
@@ -496,4 +502,64 @@ public class EventRepositoryTests(PostgreSqlFixture fixture) : BaseRepositoryTes
         eventsPage.CurrentPageSize.Should().BeLessThanOrEqualTo(pageSize);
     }
 
+    /// <summary>
+    /// Проверяет получение самых популярных событий
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(1, 1)]
+    [InlineData(1, 10)]
+    [InlineData(10, 1)]
+    [InlineData(10, 10)]
+    [InlineData(10, 15)]
+    [InlineData(15, 10)]
+    public async Task Get_TopEvents_ShouldReturnTopEvents(int totalEventsCount, int topEventsCount)
+    {
+        // Arrange
+        var random = new Random(42);
+        const double Eps2 = 1e-2;
+
+        var popularityCoeffs = new List<double>();
+
+        await using (var context = CreateContext())
+        {
+            var eventRepository = new EventRepository(context);
+
+            foreach (var _ in Enumerable.Range(0, totalEventsCount))
+            {
+                var @event = GetTestEvent();
+                await eventRepository.Add(@event);
+
+                var bookings = random.Next(0, @event.TotalSeats + 1);
+                @event.TryReserveSeats(bookings);
+                popularityCoeffs.Add((double)bookings / @event.TotalSeats);
+
+                await eventRepository.SaveChangesAsync();
+            }
+        }
+
+        popularityCoeffs = popularityCoeffs.OrderDescending().Take(topEventsCount).ToList();
+
+        // Act
+        IReadOnlyCollection<Event> topEvents;
+
+        await using (var context = CreateContext())
+        {
+            var eventRepository = new EventRepository(context);
+            topEvents = await eventRepository.GetTopEvents(topEventsCount);
+        }
+
+        // Assert
+        topEvents.Should().NotBeNull();
+        topEvents.Count.Should().Be(Math.Min(totalEventsCount, topEventsCount));
+
+        for (int i = 0; i < topEvents.Count; i++)
+        {
+            var @event = topEvents.ElementAt(i);
+            var popularity = (double)(@event.TotalSeats - @event.AvailableSeats) / @event.TotalSeats;
+            popularity.Should().BeApproximately(popularityCoeffs[i], Eps2);
+        }
+    }
 }
