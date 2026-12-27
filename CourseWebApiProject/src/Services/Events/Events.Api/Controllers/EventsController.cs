@@ -48,7 +48,7 @@ public class EventsController(IEventService _eventService) : ControllerBase
     /// <response code="200">Возвращается в случае успешного ответа</response>
     [AllowAnonymous]
     [HttpGet("top")]
-    [ProducesResponseType(typeof(PaginatedResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(EventInfo[]), StatusCodes.Status200OK)]
     [Produces("application/json")]
     public async Task<ActionResult<EventInfo[]>> GetTop()
     {
